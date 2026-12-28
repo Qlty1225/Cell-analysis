@@ -50,6 +50,7 @@ jobs:
       - name: Install R dependencies for integration tests
         uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          dependencies: '"hard"'
           packages: |
             bioc::limma
             bioc::edgeR
@@ -72,12 +73,16 @@ jobs:
       - uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.5.1'
-      # BiocParallel 1.44.0 bundles a Boost 1.87 patch incompatible with BH 1.93.
+          # BiocParallel 1.44.0 uses a Boost 1.87 patch incompatible with BH 1.93.
+          use-public-rspm: false
+          cran: https://packagemanager.posit.co/cran/__linux__/noble/2025-11-20
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
+          dependencies: '"hard"'
           packages: |
-            BH@1.87.0-1
             bioc::DESeq2
             any::Matrix
+      - name: Check BiocParallel headers
+        run: Rscript -e 'stopifnot(packageVersion("BH") == "1.87.0-1")'
       - name: Run biological replicate smoke test
         run: Rscript tests/smoke_celltype_pseudobulk.R
