@@ -1,8 +1,8 @@
 # Liver Cancer Bioinformatics Workflow
 
-> 当前版本：1.7.1
+> 当前版本：1.8.0
 
-## 科研计算复现
+## v1.8.0 新增科研计算复现与统计设计核验
 
 使用 `python scripts/liverbio.py repro --help` 查看命令。已有表达矩阵的项目可冻结输入、数据库及注释，在两个隔离进程中重算差异分析、通路和图件，并生成方法草稿、图例、补充表与校验清单。
 
