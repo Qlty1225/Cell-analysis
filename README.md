@@ -2,7 +2,20 @@
 
 > 当前版本：1.7.1
 
-本地审查修复说明见 [修复与验证记录](docs/review_fixes_20260920.md)。此次未更新发布版本。旧缓存缺少输入指纹时会重算；MD 默认 `maxwarn=0`，只有通过轨迹和完成状态检查的运行才计为完成。
+## 科研计算复现
+
+使用 `python scripts/liverbio.py repro --help` 查看命令。已有表达矩阵的项目可冻结输入、数据库及注释，在两个隔离进程中重算差异分析、通路和图件，并生成方法草稿、图例、补充表与校验清单。
+
+| 目的 | 入口 |
+| --- | --- |
+| 从新机器恢复 Python、R 或容器 | [锁定环境与离线部署](reproducibility/README.md) · [Windows R 库迁移](reproducibility/portable_r.md) |
+| 明确独立样本、配对、协变量与样本量假设 | [统计设计模板](reproducibility/example-study.json) · `repro design` |
+| 核对来源、两次重跑及跨环境结果 | `repro freeze`、`repro replay`、`repro check-run`、`repro compare` |
+| 检查可供作者复核的材料 | `repro check-package` · [实测范围与限制](docs/computational_replay.md) |
+
+在准备好锁定环境后可用 [合成数据示例](reproducibility/README.md#先用人工数据核查安装) 测试，不需要提供患者数据。双跑一致说明指定输入可重复计算。正式研究还需独立评估队列适用性、统计设计和外部有效性。
+
+## 项目概览
 
 面向肝癌与肝病研究的本地生信自动化工作流。项目把表达谱分析、靶点证据整理、虚拟筛选、分子对接、分子动力学、结果报告和网页操作集中到同一套可复现流程中。
 
@@ -151,6 +164,7 @@ launchers\run_web_ui.bat
 
 | 文档 | 说明 |
 | --- | --- |
+| [科研复现操作指南](reproducibility/README.md) | 从环境恢复、数据冻结到逐文件验收 |
 | [软件使用指南](docs/software_guide.md) | `liverbio`、网页端、常用工作流和 Codex Skills |
 | [新电脑部署](NEW_COMPUTER_SETUP.md) | Windows/Linux/macOS 安装、检查与源码打包 |
 | [环境需求](docs/environment_requirements.md) | 各功能板块的环境清单与安装入口 |

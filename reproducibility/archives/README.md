@@ -1,0 +1,1 @@
+This is an empty bind mount for BuildKit. For an offline build, stage the verified Python wheels, the pdbfixer source archive and the nine R source archives here **only in an external build context**. Keep the source checkout free of archives.

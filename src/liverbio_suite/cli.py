@@ -27,6 +27,7 @@ ENTRYPOINTS = {
     "web": ROOT / "web" / "web_ui.py",
     "analysis-export": ROOT / "scripts" / "export_to_analysis.py",
     "install-skills": ROOT / "scripts" / "install_codex_skills.py",
+    "repro": ROOT / "scripts" / "run_repro.py",
     "package": ROOT / "launchers" / "package_portable.py",
 }
 
@@ -50,6 +51,7 @@ FEATURE_SUMMARY = (
     "doctor:     environment check (pipeline, docking, or all)\n"
     "install-skills: copy project Codex skills into the user skill root\n"
     "setup:      install the full environment for a new computer\n"
+    "repro:      locked environments, snapshots and independent replay\n"
     "package:    create a clean source zip for another computer\n"
 )
 

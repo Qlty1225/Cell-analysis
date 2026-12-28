@@ -38,6 +38,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.svm import SVC
 
+if __package__:
+    from .figure_export import legacy_random_state, shap_summary
+else:
+    from figure_export import legacy_random_state, shap_summary
+
 log = logging.getLogger("ml_analysis")
 
 
@@ -340,26 +345,21 @@ def main() -> int:
         try:
             import shap
 
-            if chosen_model in {"xgb", "rf", "gbm"}:
-                explainer = shap.TreeExplainer(model)
-                shap_values = explainer.shap_values(fit_X)
-            else:
-                background = fit_X[: min(20, fit_X.shape[0])]
-                explainer = shap.KernelExplainer(
-                    model.predict_proba,
-                    background,
-                )
-                shap_values = explainer.shap_values(
-                    fit_X[: min(50, fit_X.shape[0])]
-                )
+            with legacy_random_state(42):
+                if chosen_model in {"xgb", "rf", "gbm"}:
+                    explainer = shap.TreeExplainer(model)
+                    shap_values = explainer.shap_values(fit_X)
+                else:
+                    background = fit_X[: min(20, fit_X.shape[0])]
+                    explainer = shap.KernelExplainer(model.predict_proba, background)
+                    shap_values = explainer.shap_values(fit_X[: min(50, fit_X.shape[0])])
+            # Older SHAP returns a list, current releases stack output classes last.
             if isinstance(shap_values, list):
                 shap_values = shap_values[1]
-            shap.summary_plot(
-                shap_values,
-                fit_X[: shap_values.shape[0]],
-                show=False,
-                max_display=15,
-            )
+            elif shap_values.ndim == 3:
+                shap_values = shap_values[:, :, 1]
+            shap_summary(shap_values, fit_X[: shap_values.shape[0]], seed=42,
+                         feature_names=list(selected_columns), max_display=15)
             plt.savefig(fig_dir / "fig_25_ml_shap.png", dpi=150, bbox_inches="tight")
             plt.close()
         except Exception:
@@ -518,6 +518,7 @@ def main() -> int:
         status = {
             "status": "completed",
             "model": chosen_model,
+            "random_seed": 42,
             "feature_selection": feature_selection,
             "selected_features": len(selected_columns),
             "accuracy": float(scores.mean()),
