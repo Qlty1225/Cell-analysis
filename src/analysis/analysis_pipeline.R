@@ -885,7 +885,11 @@ if (stage_allowed("03")) run_stage("03_doublets", {
     log_msg("decontX requested but package is not installed")
   }
 
+  status_path <- file.path(data_dir, "scDblFinder_status.txt")
+  doublet_status <- "completed"
+  writeLines("status: running", status_path)
   if (dataset_mode == "sample_level") {
+    doublet_status <- "not_applicable"
     log_msg("sample-level mode: skipping doublet detection")
     sce$scDblFinder.score <- rep(0, ncol(sce))
     sce$scDblFinder.class <- rep("singlet", ncol(sce))
@@ -913,7 +917,7 @@ if (stage_allowed("03")) run_stage("03_doublets", {
           "; marking all cells as singlet (doublet results unusable)"
         )
         log_msg("ERROR: ", msg)
-        status_path <- stage_data_file("scDblFinder_status.txt")
+        doublet_status <<- "failed"
         writeLines(
           c(
             paste0("status: failed"),
@@ -941,6 +945,7 @@ if (stage_allowed("03")) run_stage("03_doublets", {
     stringsAsFactors = FALSE
   )
   write.csv(doublet_tbl, stage_data_file("fig_02_doublet_results.csv"), row.names = FALSE)
+  if (doublet_status != "failed") writeLines(paste("status:", doublet_status), status_path)
 
   p_dbl <- ggplot(
     doublet_tbl,
@@ -1741,6 +1746,10 @@ if (stage_allowed("05")) run_stage("05_annotation", {
 })
 
 if (stage_allowed("06")) run_stage("06_differential_expression", {
+  de_state_path <- file.path(data_dir, "de_inference_summary.json")
+  de_samples_path <- file.path(data_dir, "de_model_samples.csv")
+  jsonlite::write_json(list(status = "running"), de_state_path, auto_unbox = TRUE)
+  if (file.exists(de_samples_path)) unlink(de_samples_path)
   if (!exists("seurat")) {
     seurat <- readRDS(ckpt_path("seurat_annotated.rds"))
   }
@@ -1754,6 +1763,9 @@ if (stage_allowed("06")) run_stage("06_differential_expression", {
     condition = as.character(seurat$condition),
     stringsAsFactors = FALSE
   ))
+  if (anyNA(sample_cond) || anyDuplicated(sample_cond$sample)) {
+    stop("Each biological sample must have exactly one condition")
+  }
   sample_counts <- table(sample_cond$condition)
   deg <- NULL
   de_warning_path <- file.path(data_dir, "pseudobulk_warning.txt")
@@ -1861,51 +1873,20 @@ if (stage_allowed("06")) run_stage("06_differential_expression", {
       if (file.exists(warn_file)) {
         unlink(warn_file)
       }
-      bulk <- AggregateExpression(
-        seurat,
-        group.by = c("sample", "condition"),
-        assays = "RNA",
-        return.seurat = FALSE
-      )$RNA
-      bulk_meta <- data.frame(row.names = colnames(bulk), stringsAsFactors = FALSE)
-      # AggregateExpression names columns "<sample>_<condition>"; only strip the
-      # trailing condition suffix. Rewriting "-" to "_" mangles GEO sample names
-      # and silently drops every pseudobulk row via the match below.
-      bulk_meta$sample <- sub("_[^_]+$", "", colnames(bulk))
-      bulk_meta$condition <- sample_cond$condition[
-        match(bulk_meta$sample, sample_cond$sample)
-      ]
+      # Aggregate by explicit keys. Parsing Seurat-generated names loses underscores
+      # and leading digits, and can silently assign a library to a different sample.
+      original <- GetAssayData(seurat, layer = "counts")
+      units <- as.character(sample_cond$sample)
+      index <- match(seurat$sample, units)
+      stopifnot(identical(colnames(original), colnames(seurat)), !anyNA(index))
+      assignment <- Matrix::sparseMatrix(i = seq_along(index), j = index, x = 1,
+                                          dims = c(length(index), length(units)))
+      bulk <- original %*% assignment
+      colnames(bulk) <- units
+      bulk_meta <- sample_cond
+      rownames(bulk_meta) <- units
       bulk_meta$condition <- factor(bulk_meta$condition, levels = cond_levels)
-      n_before_drop <- nrow(bulk_meta)
-      all_bulk_rows <- rownames(bulk_meta)
-      bulk_meta <- bulk_meta[!is.na(bulk_meta$condition), , drop = FALSE]
-      if (nrow(bulk_meta) < n_before_drop) {
-        dropped_samples <- setdiff(all_bulk_rows, rownames(bulk_meta))
-        log_msg(
-          "WARNING: dropped ", n_before_drop - nrow(bulk_meta),
-          " pseudobulk samples whose name did not match the sample metadata: ",
-          paste(head(dropped_samples, 20), collapse = ", ")
-        )
-        write(
-          paste0(
-            "pseudobulk_sample_match: dropped ",
-            n_before_drop - nrow(bulk_meta), " of ", n_before_drop,
-            " pseudobulk samples; unmatched columns: ",
-            paste(head(dropped_samples, 20), collapse = ", ")
-          ),
-          file = file.path(data_dir, "pseudobulk_sample_match_warning.txt"),
-          append = TRUE
-        )
-      }
-      bulk <- bulk[, rownames(bulk_meta), drop = FALSE]
-      if (sum(bulk) == 0 || nrow(bulk_meta) < 4) {
-        use_pseudobulk <- FALSE
-        log_msg("pseudobulk invalid; falling back to Seurat Wilcoxon")
-        writeLines(
-          "Sample count insufficient for pseudobulk; used Seurat Wilcoxon",
-          file.path(data_dir, "pseudobulk_warning.txt")
-        )
-      }
+      if (any(Matrix::colSums(bulk) <= 0)) stop("Empty biological sample in pseudobulk")
     }
 
     pseudobulk_de_method <- tolower(
@@ -1914,7 +1895,7 @@ if (stage_allowed("06")) run_stage("06_differential_expression", {
     if (!pseudobulk_de_method %in% c("auto", "deseq2", "limma", "limma-voom")) {
       pseudobulk_de_method <- "auto"
     }
-    if (pseudobulk_de_method == "auto") {
+    if (use_pseudobulk && pseudobulk_de_method == "auto") {
       pseudobulk_de_method <- if (liver_is_count_matrix(bulk)) {
         "deseq2"
       } else {
@@ -2020,10 +2001,12 @@ if (stage_allowed("06")) run_stage("06_differential_expression", {
     }
   }
   de_exploratory <- file.exists(de_warning_path)
-  de_state <- list(status = "completed", inference_level = if (de_exploratory) "exploratory" else "sample_supported",
+  if (is.null(deg)) stop("No differential expression results available")
+  de_state <- list(status = "completed",
+                   pseudobulk_used = dataset_mode == "single_cell" && !de_exploratory,
+                   inference_level = if (de_exploratory) "exploratory" else "sample_supported",
                    inference_unit = if (de_exploratory) "cell" else "biological_sample",
                    reason = if (de_exploratory) paste(readLines(de_warning_path, warn = FALSE), collapse = " ") else "")
-  jsonlite::write_json(de_state, stage_data_file("de_inference_summary.json"), auto_unbox = TRUE, pretty = TRUE)
   if (dataset_mode == "single_cell") {
     covariates <- trimws(strsplit(Sys.getenv("LIVER_DE_COVARIATES", unset = ""), ",", fixed = TRUE)[[1]])
     covariates <- covariates[nzchar(covariates)]
@@ -2034,7 +2017,7 @@ if (stage_allowed("06")) run_stage("06_differential_expression", {
     jsonlite::write_json(celltype_de$status, stage_data_file("celltype_pseudobulk_status.json"), auto_unbox = TRUE, pretty = TRUE)
   }
   deg <- ensure_deg_columns(deg)
-    deg$inference_level <- rep(de_state$inference_level, nrow(deg))
+  deg$inference_level <- rep(de_state$inference_level, nrow(deg))
   if (
     !nzchar(Sys.getenv("LIVER_DE_MIN_BASEMEAN", unset = "")) &&
     de_min_base_mean == 0
@@ -2069,6 +2052,26 @@ if (stage_allowed("06")) run_stage("06_differential_expression", {
     stage_data_file("fig_09_deg_significant.csv"),
     row.names = FALSE
   )
+
+  # Link primary DE outputs to the post-QC matrix columns and actual contrast.
+  # Cell-type models use separate designs and do not adjust this fit.
+  if (!de_exploratory) {
+    fit_meta <- if (dataset_mode == "single_cell") bulk_meta else sample_meta
+    fit_ids <- if (dataset_mode == "single_cell") colnames(bulk) else colnames(count_mat)
+    stopifnot(identical(fit_ids, rownames(fit_meta)), !anyDuplicated(fit_ids))
+    write.csv(data.frame(sample_id = fit_ids, condition = as.character(fit_meta$condition)),
+              de_samples_path, row.names = FALSE, fileEncoding = "UTF-8")
+    de_state$formula <- "~ condition"
+    de_state$case <- cond_levels[1]
+    de_state$reference <- cond_levels[2]
+    de_state$method <- if (dataset_mode == "single_cell") pseudobulk_de_method else de_method
+    files <- c(de_samples_path, stage_data_file("fig_08_deg_all.csv"),
+               stage_data_file("fig_09_deg_significant.csv"))
+    de_state$sha256 <- setNames(lapply(files, function(path) {
+      digest::digest(file = path, algo = "sha256")
+    }), basename(files))
+  }
+  jsonlite::write_json(de_state, de_state_path, auto_unbox = TRUE, pretty = TRUE)
 
   label_genes <- deg$gene[seq_len(min(15, nrow(deg)))]
   p_volcano <- ggplot(

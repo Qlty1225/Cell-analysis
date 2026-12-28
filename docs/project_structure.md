@@ -2,6 +2,8 @@
 
 本文把当前代码按“入口层、实现层、资源与配置层、测试与文档层”整理，不改变任何现有脚本的调用方式。
 
+科研计算复现由 `scripts/run_repro.py` 进入 `src/liverbio_suite/repro/`。`src/common/study_design.py` 负责统计设计和样本量核验，`src/analysis/figure_export.py` 负责图件稳定导出。依赖锁、容器与操作说明位于 [reproducibility](../reproducibility/README.md)，验收边界见[实测说明](computational_replay.md)。
+
 ## 1. 总体结构
 
 ```text

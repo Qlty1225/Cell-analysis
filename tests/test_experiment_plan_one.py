@@ -10,7 +10,7 @@ import hashlib
 import shutil
 import tempfile
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 import numpy as np
@@ -50,6 +50,8 @@ from experiment_plan_one.pipeline import (
 )
 from experiment_plan_one.planning import (
     COHORT_COLUMNS,
+    analysis_code_files,
+    analysis_code_fingerprint,
     audit_delivery_readiness,
     build_donor_mapping,
     freeze_animal_replication_registry,
@@ -785,25 +787,47 @@ class TestExperimentPlanOne(unittest.TestCase):
             .any()
         )
 
+    def test_frozen_sources_match_original_windows_record_on_all_hosts(self):
+        # The legacy record hashes Windows path strings as well as file bytes.
+        # Check all original files independently of the runner's path separator.
+        root = Path(__file__).resolve().parents[1]
+        hashes = {
+            path.relative_to(root): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in analysis_code_files(root)
+        }
+
+        def fingerprint(path_type):
+            keys = {str(path_type(path)): digest for path, digest in hashes.items()}
+            return hashlib.sha256(json.dumps(keys, sort_keys=True).encode()).hexdigest()
+
+        record = load_governance(root)["verification"]
+        self.assertEqual(fingerprint(PureWindowsPath), record["analysis_code_fingerprint"])
+        self.assertEqual(analysis_code_fingerprint(root), fingerprint(Path))
+
     def test_governance_artifacts_are_written_to_run(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             root = Path(tmp)
-            paths = write_governance_artifacts(root)
-            for key in (
-                "script_freeze",
-                "delivery_tiers",
-                "issue_register",
-                "method_changes",
-                "verification",
-                "issue_register_summary",
-            ):
-                self.assertTrue(paths[key].exists(), key)
+            if not isinstance(root, PureWindowsPath):
+                # The unmodified, frozen runner must refuse a non-native fingerprint.
+                with self.assertRaisesRegex(RuntimeError, "analysis code changed"):
+                    write_governance_artifacts(root)
+            else:
+                paths = write_governance_artifacts(root)
+                self.assertTrue(paths["issue_register_summary"].exists())
+            output = root / "00_plan" / "governance"
+            for key, source in load_governance()["sources"].items():
+                self.assertEqual((output / source.name).read_bytes(), source.read_bytes(), key)
+            self.assertEqual(
+                (output / "issue_register_summary.json").exists(),
+                isinstance(root, PureWindowsPath),
+            )
 
     def test_delivery_readiness_never_claims_publication_without_rerun(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             readiness = audit_delivery_readiness(Path(tmp))
             self.assertFalse(readiness["publication_grade"])
-            self.assertEqual(readiness["tiers"]["T1"]["status"], "met")
+            expected = "met" if isinstance(Path(tmp), PureWindowsPath) else "not_met"
+            self.assertEqual(readiness["tiers"]["T1"]["status"], expected)
             self.assertEqual(readiness["tiers"]["T2"]["status"], "not_run")
             self.assertEqual(readiness["tiers"]["T3"]["status"], "blocked")
             self.assertEqual(

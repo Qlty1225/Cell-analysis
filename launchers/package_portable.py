@@ -67,11 +67,12 @@ def source_files() -> list[Path]:
             paths = [
                 ROOT / relative
                 for relative in proc.stdout.split("\0")
-                if relative and (ROOT / relative).is_file()
+                if relative and (ROOT / relative).is_file() and not _excluded(ROOT / relative)
             ]
             return sorted(paths)
 
     known_root_files = [
+        ".dockerignore",
         ".gitattributes",
         ".gitignore",
         "AGENTS.md",
@@ -96,6 +97,7 @@ def source_files() -> list[Path]:
         "docs",
         "launchers",
         "scripts",
+        "reproducibility",
         "skills",
         "src",
         "tests",
@@ -109,6 +111,8 @@ def source_files() -> list[Path]:
 
 def _excluded(path: Path) -> bool:
     relative = path.relative_to(ROOT).as_posix()
+    if relative.startswith("reproducibility/archives/") and relative != "reproducibility/archives/README.md":
+        return True
     parts = relative.split("/")
     if set(parts) & {
         "__pycache__",

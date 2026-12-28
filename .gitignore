@@ -103,3 +103,7 @@ scripts/_test_h5ad_reader.R
 scripts/_test_*.R
 .tmp_*
 /$null
+
+# Installation archives belong outside the source distribution.
+/reproducibility/archives/*
+!/reproducibility/archives/README.md

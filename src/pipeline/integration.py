@@ -57,6 +57,7 @@ from docking.knockout import run_knockout  # noqa: E402
 from docking.provenance import write_run_manifest  # noqa: E402
 from docking.utils import DockingError, ToolNotFoundError, safe_name, write_json  # noqa: E402
 from docking.validation import export_validation  # noqa: E402
+from common.fingerprints import file_hash  # noqa: E402
 from common.html_utils import esc as _esc  # noqa: E402
 from data.geo_downloader import canonical_accession  # noqa: E402
 from evidence import (  # noqa: E402
@@ -88,6 +89,7 @@ from .qc import (  # noqa: E402
     _min_affinity_text,
     collect_qc_metrics,
     evaluate_qc_gate,
+    study_metadata_file,
     write_qc_metrics,
 )
 from .target_priority import (  # noqa: E402
@@ -410,17 +412,37 @@ def _stage_signature(code: str, args, workdir: Path, ctx: dict) -> str:
         }
         payload["expression_code"] = {
             str(p.relative_to(source_root)): _sha256_file(p)
-            for folder in (source_root / "analysis", source_root / "pipeline")
+            for folder in (source_root / "analysis", source_root / "pipeline", source_root / "common")
             for p in sorted(folder.rglob("*")) if p.suffix in {".py", ".R"}
         }
         payload["expression_environment"] = {
             k: v for k, v in os.environ.items()
             if k.startswith("LIVER_") and k != "LIVER_R_MODULES_DIR"
         }
+        gate = getattr(args, "qc_gate", None) or {}
+        study = gate.get("study_design")
+        if study and isinstance(study, dict):
+            payload["registry_sha256"] = file_hash(study_metadata_file(expression_root, study))
+        if gate.get("formal"):
+            # A resumed run must use the same QC evidence as the approved fit.
+            results = expression_root / "results"
+            payload["qc_evidence"] = {
+                name: file_hash(results / name) for name in (
+                    "pipeline_complete.json", "summary.json", "data/de_inference_summary.json",
+                    "data/de_model_samples.csv", "data/pseudobulk_warning.txt",
+                    "data/05_deg/fig_08_deg_all.csv", "data/05_deg/fig_09_deg_significant.csv",
+                    "data/scDblFinder_status.txt", "data/02_doublets/fig_02_doublet_results.csv",
+                    "data/08_publication/fig_29_doublet_rate_by_sample.csv",
+                    "data/08_publication/fig_29_doublet_rate_sample.csv",
+                    "data/01_qc/fig_01_qc_thresholds.csv",
+                )
+            }
+            payload["qc_metrics"] = file_hash(integration / "qc_metrics.json")
         payload.update(
             {
                 "single_cell_root": str(ctx.get("single_cell_root") or ""),
                 "accession": getattr(args, "accession", None),
+                "ml_model": getattr(args, "ml_model", "xgb"),
                 "species": getattr(args, "species", None),
                 "skip_scrna": bool(getattr(args, "skip_scrna", False)),
                 "skip_download": bool(getattr(args, "skip_download", False)),
@@ -2000,7 +2022,8 @@ def _stage_single_cell(args, workdir: Path, ctx: dict) -> None:
     metrics = write_qc_metrics(workdir, root, getattr(args, "qc_gate", {}))
     gate = metrics["qc_gate"]
     if gate["status"] == "fail":
-        raise IntegrationError("QC gate failed: " + str(gate.get("summary", "")))
+        details = ", ".join(f"{c['name']}={c['message']}" for c in gate["checks"] if not c["ok"])
+        raise IntegrationError("QC gate failed: " + (details or str(gate.get("summary", ""))))
     if gate["status"] == "warn":
         log.warning("QC gate warning: %s", gate.get("summary", ""))
     ctx["qc_metrics"] = metrics
@@ -3494,7 +3517,15 @@ def run_full_pipeline(args) -> int:
     for index, (code, name, _description) in enumerate(STAGES):
         signature = _stage_signature(code, args, workdir, ctx)
         marker = _marker(workdir, code, name)
+        gate = getattr(args, "qc_gate", None) or {}
         if args.start_stage and code < args.start_stage:
+            if gate.get("formal"):
+                outdated, reason = _stage_outdated(
+                    workdir, code, name, signature, _stage_outputs_ready(code, workdir, ctx, args)
+                )
+                if outdated:
+                    raise IntegrationError(f"Formal run cannot skip stage {code}: {reason}")
+                continue
             _write_stage_marker(
                 workdir,
                 code,
@@ -3535,6 +3566,13 @@ def run_full_pipeline(args) -> int:
             log.info(str(exc))
             return 98
         _verify_stage_outputs(code, workdir, ctx, args)
+        if code == "01" and gate.get("study_design"):
+            # QC and the default registration file are produced during stage 01.
+            signature = _stage_signature(code, args, workdir, ctx)
+            if gate.get("formal"):
+                metadata = study_metadata_file(ctx["single_cell_root"], gate["study_design"])
+                if file_hash(metadata) != ctx["qc_metrics"]["study_design"]["metadata_sha256"]:
+                    raise IntegrationError("Study metadata changed after QC. Repeat stage 01.")
         _write_stage_marker(workdir, code, name, signature)
         _clear_downstream_markers(workdir, from_index=index + 1)
         if code == "01":

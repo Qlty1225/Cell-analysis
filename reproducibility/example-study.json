@@ -1,0 +1,28 @@
+{
+  "species": "Homo sapiens",
+  "tissue": "liver",
+  "primary_endpoint": "prespecified continuous score, case minus reference",
+  "case_definition": "coded case group defined before analysis",
+  "exclusions": "eligibility and exclusions fixed before analysis",
+  "unit": "donor_id",
+  "unit_evidence": "example subject registry for a software test",
+  "group": "condition",
+  "reference": "control",
+  "case": "case",
+  "pairing": "independent",
+  "center": "site",
+  "covariates": [],
+  "continuous_covariates": [],
+  "precision": "two-sided difference in means",
+  "sample_size": {
+    "method": "two_sample_t",
+    "difference": 1,
+    "sd": 2,
+    "power": 0.8,
+    "alpha": 0.05,
+    "attrition": 0.1,
+    "comparisons": 1,
+    "ratio": 1,
+    "justification": "Illustrative software fixture. Replace difference and SD with independent planning evidence."
+  }
+}

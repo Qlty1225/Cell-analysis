@@ -1,0 +1,114 @@
+{
+  "linux-x86_64": [
+    {
+      "package": "renv",
+      "file": "renv_1.3.1.tar.gz",
+      "url": "https://cloud.r-project.org/src/contrib/renv_1.3.1.tar.gz",
+      "sha256": "e16281908ddf0ed6f8f6f8ad3f2cc4788af6de04c1ab223517aa1cc9acb30731"
+    },
+    {
+      "package": "BiocManager",
+      "file": "BiocManager_1.30.28.tar.gz",
+      "url": "https://cloud.r-project.org/src/contrib/BiocManager_1.30.28.tar.gz",
+      "sha256": "5f86838f93a1508a9a2beb00e0fa2b78e36318222463ecf421cdce744789e795"
+    },
+    {
+      "package": "BiocVersion",
+      "file": "BiocVersion_3.22.0.tar.gz",
+      "url": "https://bioconductor.uib.no/packages/3.22/bioc/src/contrib/BiocVersion_3.22.0.tar.gz",
+      "sha256": "448abdf08722eaa8cefe6699fc2ae7ce20a008d6a46d2473e022f7b219b62384"
+    },
+    {
+      "package": "jsonlite",
+      "file": "jsonlite_2.0.0.tar.gz",
+      "url": "https://cloud.r-project.org/src/contrib/Archive/jsonlite/jsonlite_2.0.0.tar.gz",
+      "sha256": "75eb910c82b350ec33f094779da0f87bff154c232e4ae39c9896a9b89f3ac82d"
+    },
+    {
+      "package": "lattice",
+      "file": "lattice_0.22-7.tar.gz",
+      "url": "https://cloud.r-project.org/src/contrib/Archive/lattice/lattice_0.22-7.tar.gz",
+      "sha256": "400fa62b95e90410d52a36cee2ddeb025dd49695e55fe3db709fe60886bff9f7"
+    },
+    {
+      "package": "locfit",
+      "file": "locfit_1.5-9.12.tar.gz",
+      "url": "https://cloud.r-project.org/src/contrib/locfit_1.5-9.12.tar.gz",
+      "sha256": "fa31b9d407f3557a6fcb7105cbd7b16a32a6fb868a7c60bc38a3e33cb7a39343"
+    },
+    {
+      "package": "statmod",
+      "file": "statmod_1.5.2.tar.gz",
+      "url": "https://cloud.r-project.org/src/contrib/Archive/statmod/statmod_1.5.2.tar.gz",
+      "sha256": "5f83d82043c5e26f1048fc0139580da1b7e40becf95fb4cb26ed3afcd46a581d"
+    },
+    {
+      "package": "limma",
+      "file": "limma_3.66.0.tar.gz",
+      "url": "https://bioconductor.uib.no/packages/3.22/bioc/src/contrib/limma_3.66.0.tar.gz",
+      "sha256": "d8ba41bf7030738208a1c5d937f6c91b461d785cfe21dc5c54f22c4e66b901a4"
+    },
+    {
+      "package": "edgeR",
+      "file": "edgeR_4.8.2.tar.gz",
+      "url": "https://bioconductor.uib.no/packages/3.22/bioc/src/contrib/edgeR_4.8.2.tar.gz",
+      "sha256": "dc1451f32fc5793001b14e0cae1b0fafcadc3b7081637f2f8e8dba5ee4760da4"
+    }
+  ],
+  "windows-amd64": [
+    {
+      "package": "renv",
+      "file": "renv_1.3.1.zip",
+      "url": "https://cloud.r-project.org/bin/windows/contrib/4.5/renv_1.3.1.zip",
+      "sha256": "e3f9e1ee581555ce5dbb2fcd2087eea4dfbf83ad8119df4eaf426fd14acea0ec"
+    },
+    {
+      "package": "BiocManager",
+      "file": "BiocManager_1.30.28.zip",
+      "url": "https://cloud.r-project.org/bin/windows/contrib/4.5/BiocManager_1.30.28.zip",
+      "sha256": "41eb68f406531679d009a29b22c4b1d29e7e72a8b0e3719fa3d6594e7e09734c"
+    },
+    {
+      "package": "BiocVersion",
+      "file": "BiocVersion_3.22.0.zip",
+      "url": "https://bioconductor.uib.no/packages/3.22/bioc/bin/windows/contrib/4.5/BiocVersion_3.22.0.zip",
+      "sha256": "cb0e1065e6e8b0a00d18462743bd6270e76f8dc43a96c8f0d5565ee9f2b0db2f"
+    },
+    {
+      "package": "jsonlite",
+      "file": "jsonlite_2.0.0.zip",
+      "url": "https://packagemanager.posit.co/cran/2026-12-01/bin/windows/contrib/4.5/jsonlite_2.0.0.zip",
+      "sha256": "1f739a7bb1f524013d74cd7154f0bc44ec91f216ace7d435bc01f010464e959c"
+    },
+    {
+      "package": "lattice",
+      "file": "lattice_0.22-7.zip",
+      "url": "https://packagemanager.posit.co/cran/2026-02-01/bin/windows/contrib/4.5/lattice_0.22-7.zip",
+      "sha256": "a7eb6b8b0cf36dbd101d72cdccdd54ba3009e88ee5b0290f7677e58279266d39"
+    },
+    {
+      "package": "locfit",
+      "file": "locfit_1.5-9.12.zip",
+      "url": "https://cloud.r-project.org/bin/windows/contrib/4.5/locfit_1.5-9.12.zip",
+      "sha256": "a8fd4347237c1d43fa3ba3ff5d5d10547af3a2096ab6a8873abc531b66ec05fc"
+    },
+    {
+      "package": "statmod",
+      "file": "statmod_1.5.2.zip",
+      "url": "https://packagemanager.posit.co/cran/2026-12-01/bin/windows/contrib/4.5/statmod_1.5.2.zip",
+      "sha256": "0182c642ef259b6bc03b50b681da70e2f84dd7b111e7fb7ab1275889fcb7a766"
+    },
+    {
+      "package": "limma",
+      "file": "limma_3.66.0.zip",
+      "url": "https://bioconductor.uib.no/packages/3.22/bioc/bin/windows/contrib/4.5/limma_3.66.0.zip",
+      "sha256": "ae2e78a88050244dd1e04a780092b59621a91d12a9ef358f0b09bbf64e41f5ed"
+    },
+    {
+      "package": "edgeR",
+      "file": "edgeR_4.8.2.zip",
+      "url": "https://bioconductor.uib.no/packages/3.22/bioc/bin/windows/contrib/4.5/edgeR_4.8.2.zip",
+      "sha256": "10b178b5711df31f4c194469b978f367be2b99abea5554fb67250bf994ede328"
+    }
+  ]
+}

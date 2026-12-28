@@ -1,6 +1,15 @@
 # 更新日志
 
 
+### v1.8.0 科研计算复现与统计设计核验
+
+- 增加 `repro` 命令、跨平台 Python 锁、R 依赖快照、Docker 构建和 Apptainer 转换。
+- 冻结本地文件及来源说明，以 SHA-256 检测原始输入、数据库和注释漂移。
+- 核验真实拟合样本与统计设计，支持独立或配对均值、两比例及灵敏度与特异度精度规划。
+- 增加 bulk 双跑、跨环境数值对照及投稿复核包，控制模型解释图的随机性。
+- 在同一锁定的 Windows 环境中独立复算三组输入，45 份输出逐字节一致。补全 Windows、Ubuntu 及 R pseudobulk 的持续集成测试依赖。
+- 验收范围、复算命令和限制详见[计算复现说明](docs/computational_replay.md)。
+
 ### v1.7.1
 
 - 补齐实验方案一使用的 `beautifulsoup4`、`anndata`、`scanpy` 运行依赖，并同步 GitHub Actions 最小依赖回退列表，修复 Linux/Windows CI 测试收集阶段的模块缺失问题。
