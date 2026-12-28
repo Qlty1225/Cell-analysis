@@ -82,9 +82,8 @@ def test_versions_alone_do_not_prove_the_worker_loads(monkeypatch):
     assert not report["matched"] and report["import_failures"] == ["posebusters"]
 
 
-def test_invalid_cached_archive_stops_before_running_r(tmp_path, monkeypatch):
-    monkeypatch.setattr(env, "target", lambda: "windows-amd64")
-    rec = env.load(BASE / "r-archives.json")["windows-amd64"][0]
+def test_invalid_cached_archive_stops_before_running_r(tmp_path):
+    rec = env.load(BASE / "r-archives.json")[env.target()][0]
     cache = tmp_path / "archives"
     cache.mkdir()
     (cache / rec["file"]).write_bytes(b"altered")
